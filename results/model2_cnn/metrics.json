@@ -1,0 +1,98 @@
+{
+  "audit": {
+    "total_files": 650,
+    "exact_duplicates_removed": 59,
+    "unique_files": 591,
+    "num_classes": 13,
+    "classes": [
+      "Bear",
+      "Cat",
+      "Chicken",
+      "Cow",
+      "Dog",
+      "Dolphin",
+      "Donkey",
+      "Elephant",
+      "Frog",
+      "Horse",
+      "Lion",
+      "Monkey",
+      "Sheep"
+    ]
+  },
+  "split_sizes": {
+    "train": 401,
+    "val": 71,
+    "test_unique": 119
+  },
+  "hyperparameters": {
+    "sample_rate": 32000,
+    "duration_sec": 3.0,
+    "n_fft": 2048,
+    "hop_length": 512,
+    "n_mels": 128,
+    "f_min": 20.0,
+    "f_max": 16000.0,
+    "epochs": 70,
+    "batch_size": 32,
+    "lr": 0.001
+  },
+  "best_val_accuracy": 0.7746,
+  "test_loss": 1.1683,
+  "test_accuracy": 0.7311,
+  "test_f1_macro": 0.7334,
+  "test_f1_weighted": 0.7348,
+  "train_time_sec": 250.06,
+  "top_confusions": [
+    {
+      "true": "Dog",
+      "predicted": "Chicken",
+      "count": 4
+    },
+    {
+      "true": "Elephant",
+      "predicted": "Cat",
+      "count": 2
+    },
+    {
+      "true": "Horse",
+      "predicted": "Monkey",
+      "count": 2
+    },
+    {
+      "true": "Bear",
+      "predicted": "Lion",
+      "count": 1
+    },
+    {
+      "true": "Cat",
+      "predicted": "Dolphin",
+      "count": 1
+    },
+    {
+      "true": "Cat",
+      "predicted": "Monkey",
+      "count": 1
+    },
+    {
+      "true": "Chicken",
+      "predicted": "Cat",
+      "count": 1
+    },
+    {
+      "true": "Cow",
+      "predicted": "Bear",
+      "count": 1
+    },
+    {
+      "true": "Dog",
+      "predicted": "Bear",
+      "count": 1
+    },
+    {
+      "true": "Dolphin",
+      "predicted": "Bear",
+      "count": 1
+    }
+  ]
+}
