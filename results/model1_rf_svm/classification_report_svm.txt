@@ -1,0 +1,22 @@
+SVM RBF (brut)
+Best params: {'svm__C': 3.0, 'svm__class_weight': 'balanced', 'svm__gamma': 'scale'}
+
+              precision    recall  f1-score   support
+
+        Bear      0.889     0.800     0.842        10
+         Cat      0.667     0.800     0.727        10
+     Chicken      0.778     0.875     0.824         8
+         Cow      1.000     1.000     1.000        10
+         Dog      0.875     0.700     0.778        10
+     Dolphin      1.000     0.700     0.824        10
+      Donkey      1.000     1.000     1.000         8
+    Elephant      0.778     0.778     0.778         9
+        Frog      0.800     0.889     0.842         9
+       Horse      0.857     0.600     0.706        10
+        Lion      0.818     1.000     0.900         9
+      Monkey      0.600     0.857     0.706         7
+       Sheep      1.000     1.000     1.000         9
+
+    accuracy                          0.840       119
+   macro avg      0.851     0.846     0.840       119
+weighted avg      0.856     0.840     0.840       119

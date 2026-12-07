@@ -24,7 +24,8 @@ Projet de classification audio dédié à l'identification d'espèces animales �
 Pour cette première version du projet, nous utilisons exclusivement le jeu de données Kaggle suivant :
 
 - **Nom :** [Sound Classification of Animal Voice](https://www.kaggle.com/datasets/rushibalajiputthewad/sound-classification-of-animal-voice/data) *(par Rushi Balaji Putthewad)*
-- **Contenu :** Collection d'enregistrements audio de vocalisations animales variées (mammifères, oiseaux, reptiles, amphibiens : appels, chants, rugissements, grognements, etc.) structurée par classe pour la classification supervisée.
+- **Contenu :** 650 fichiers `.wav` répartis en **13 classes** (50 fichiers bruts par classe) : `Bear`, `Cat`, `Chicken`, `Cow`, `Dog`, `Dolphin`, `Donkey`, `Elephant`, `Frog`, `Horse`, `Lion` *(dossier `Aslan`)*, `Monkey`, `Sheep`.
+- **Audit & déduplication :** L'empreinte SHA-256 révèle **59 copies exactement identiques** au sein des classes → **591 fichiers uniques** retenus avant le découpage stratifié 80/20 (**472 train / 119 test**, sauvegardé dans `results/dataset_split.csv`) afin d'éliminer tout *Data Leakage* et d'évaluer les 4 modèles sur exactement le même jeu de test.
 - **Téléchargement :**
   - Depuis la page [Kaggle](https://www.kaggle.com/datasets/rushibalajiputthewad/sound-classification-of-animal-voice/data), puis extraction dans un dossier `data/`.
   - Ou directement en Python via `kagglehub` :
@@ -109,13 +110,43 @@ Data Augmentation (ajout de bruit aléatoire : vent, pluie, bruit blanc)
 
 ---
 
-## Stack technique *(à finaliser)*
+## Stack technique
 
-- **Langage :** Python 3.x
+- **Langage :** Python 3.12
 - **Traitement audio :** `librosa`, `soundfile`, `numpy`
-- **Machine Learning :** `scikit-learn`
-- **Deep Learning :** PyTorch *ou* TensorFlow / Keras *(selon choix du projet)*
+- **Machine Learning :** `scikit-learn`, `joblib`
+- **Deep Learning :** PyTorch / TensorFlow *(pour les modèles 2, 3 et 4)*
 - **Visualisation :** `matplotlib`, `seaborn`
+
+---
+
+## Résultats — Modèle 1 (Random Forest & SVM sur MFCC)
+
+Pipeline implémenté dans `src/` et `models/model1_rf_svm.py` :
+- **Prétraitement :** rééchantillonnage à `22 050 Hz` (mono), suppression des silences (`librosa.effects.trim`, `top_db=25`), normalisation crête.
+- **Features (264) :** 40 MFCC + dérivées Δ et ΔΔ (moyenne & écart-type) + centroïde, bande passante, rolloff, ZCR, RMS et contraste spectral.
+- **Validation :** `StratifiedGroupKFold` (5 folds groupés par fichier source pour empêcher toute fuite des variantes augmentées).
+
+| Variante | CV F1-macro (5-fold) | Test Accuracy | Test F1-macro | Temps d'entraînement |
+| :--- | :---: | :---: | :---: | :---: |
+| **Random Forest (brut)** | 73,00 % | 77,31 % | 77,31 % | 96,4 s |
+| **Random Forest (+Aug)** | 70,46 % | 78,15 % | 78,70 % | 218,3 s |
+| **SVM RBF (brut)** | **73,12 %** | **84,03 %** | **84,05 %** | **8,5 s** |
+| **SVM RBF (+Aug)** | 71,08 % | 81,51 % | 82,11 % | 49,5 s |
+
+**Observations clés pour la soutenance :**
+- Le **SVM RBF** surpasse le Random Forest (**84,03 %** vs **78,15 %**) tout en étant beaucoup plus rapide à entraîner sur un espace de 264 features continues standardisées.
+- Les timbres très distinctifs atteignent **100 % de F1-score** (`Cow`, `Donkey`, `Sheep`) et **90 %** sur `Lion`.
+- Les principales confusions concernent des timbres proches (`Bear` confondu avec `Lion`) ou des cris à forte dynamique temporelle (`Horse`, `Dog`, `Monkey`, `Dolphin`), ce qui motive le passage aux modèles **CNN 2D** et **CRNN**.
+
+### Lancer le Modèle 1
+
+```bash
+pip install -r requirements.txt
+python models/model1_rf_svm.py
+```
+
+Les graphiques et métriques complets sont générés dans `results/model1_rf_svm/` (`confusion_matrix_svm.png`, `confusion_matrix_rf.png`, `model1_comparison.png`, `feature_importance_rf.png`, `metrics.json`).
 
 ---
 

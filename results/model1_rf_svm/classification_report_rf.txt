@@ -1,0 +1,22 @@
+Random Forest (brut)
+Best params: {'class_weight': 'balanced', 'max_depth': None, 'max_features': 'sqrt', 'min_samples_split': 2, 'n_estimators': 400}
+
+              precision    recall  f1-score   support
+
+        Bear      0.800     0.800     0.800        10
+         Cat      0.538     0.700     0.609        10
+     Chicken      0.500     0.750     0.600         8
+         Cow      1.000     1.000     1.000        10
+         Dog      0.833     0.500     0.625        10
+     Dolphin      0.857     0.600     0.706        10
+      Donkey      1.000     1.000     1.000         8
+    Elephant      0.778     0.778     0.778         9
+        Frog      0.727     0.889     0.800         9
+       Horse      0.875     0.700     0.778        10
+        Lion      0.800     0.889     0.842         9
+      Monkey      0.571     0.571     0.571         7
+       Sheep      1.000     0.889     0.941         9
+
+    accuracy                          0.773       119
+   macro avg      0.791     0.774     0.773       119
+weighted avg      0.797     0.773     0.775       119
