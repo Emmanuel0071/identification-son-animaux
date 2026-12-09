@@ -1,0 +1,102 @@
+{
+  "audit": {
+    "total_files": 650,
+    "exact_duplicates_removed": 59,
+    "unique_files": 591,
+    "num_classes": 13,
+    "classes": [
+      "Bear",
+      "Cat",
+      "Chicken",
+      "Cow",
+      "Dog",
+      "Dolphin",
+      "Donkey",
+      "Elephant",
+      "Frog",
+      "Horse",
+      "Lion",
+      "Monkey",
+      "Sheep"
+    ]
+  },
+  "architecture": "CRNN (CNN 2D + BiGRU 2 couches)",
+  "split_sizes": {
+    "train": 401,
+    "val": 71,
+    "test_unique": 119
+  },
+  "hyperparameters": {
+    "sample_rate": 32000,
+    "duration_sec": 3.0,
+    "n_fft": 2048,
+    "hop_length": 512,
+    "n_mels": 128,
+    "f_min": 20.0,
+    "f_max": 16000.0,
+    "rnn_type": "BiGRU",
+    "gru_hidden_size": 128,
+    "gru_num_layers": 2,
+    "epochs": 100,
+    "batch_size": 32,
+    "lr": 0.001
+  },
+  "best_val_accuracy": 0.5775,
+  "test_loss": 1.5401,
+  "test_accuracy": 0.5714,
+  "test_f1_macro": 0.5572,
+  "test_f1_weighted": 0.5603,
+  "train_time_sec": 617.94,
+  "top_confusions": [
+    {
+      "true": "Dolphin",
+      "predicted": "Chicken",
+      "count": 3
+    },
+    {
+      "true": "Horse",
+      "predicted": "Dolphin",
+      "count": 3
+    },
+    {
+      "true": "Bear",
+      "predicted": "Dolphin",
+      "count": 2
+    },
+    {
+      "true": "Donkey",
+      "predicted": "Bear",
+      "count": 2
+    },
+    {
+      "true": "Frog",
+      "predicted": "Monkey",
+      "count": 2
+    },
+    {
+      "true": "Horse",
+      "predicted": "Cat",
+      "count": 2
+    },
+    {
+      "true": "Horse",
+      "predicted": "Elephant",
+      "count": 2
+    },
+    {
+      "true": "Monkey",
+      "predicted": "Chicken",
+      "count": 2
+    },
+    {
+      "true": "Bear",
+      "predicted": "Lion",
+      "count": 1
+    },
+    {
+      "true": "Cat",
+      "predicted": "Dolphin",
+      "count": 1
+    }
+  ]
+}

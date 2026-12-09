@@ -55,6 +55,10 @@ Le projet compare quatre architectures afin de mettre en évidence l'impact de l
 ### 3. CRNN (CNN + GRU / LSTM)
 - **Principe :** Combinaison d'extracteurs convolutifs (CNN) et de couches récurrentes (GRU ou LSTM).
 - **Forces :** Architecture de référence pour capturer le **rythme**, la **mélodie** et la dynamique temporelle. Particulièrement adaptée aux chants d'oiseaux ou aux coassements de grenouilles, composés d'enchaînements de syllabes dans le temps.
+- **Choix retenu : BiGRU plutôt que LSTM** (`models/model3_crnn.py`) :
+  - **Moins de paramètres** : le GRU utilise 2 portes (*reset* et *update*) au lieu des 3 portes + état cellule du LSTM, ce qui réduit le risque de surapprentissage sur un petit jeu de données (~401 fichiers d'entraînement après déduplication).
+  - **Plus rapide sur CPU** tout en modélisant efficacement la dynamique temporelle sur des fenêtres de `3 s` (~47 pas de temps après pooling CNN).
+  - Un **LSTM** ne se justifierait que sur des séquences nettement plus longues et avec un volume de données beaucoup plus élevé.
 
 ### 4. Transfer Learning — BirdNET ou PANNs (CNN14)
 - **Principe :** Réutilisation de modèles pré-entraînés à grande échelle sur des données audio :
@@ -150,3 +154,17 @@ Les graphiques et métriques complets sont générés dans `results/model1_rf_sv
 
 ---
 
+## Résultats obtenus (split commun dédupliqué — 119 fichiers de test, 13 classes)
+
+| Modèle | Script | Test Accuracy | F1-score macro | F1-score pondéré | Dossier résultats |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **CNN 2D Maison** *(25 époques)* | `models/model2_cnn.py` | `0.5462` | `0.5348` | `0.5384` | `results/model2_cnn/` |
+| **CRNN (CNN + BiGRU)** *(25 époques)* | `models/model3_crnn.py` | `0.4202` | `0.4043` | `0.4046` | `results/model3_crnn/` |
+
+- **Analyse CNN vs CRNN :** À budget égal (25 époques sur 401 échantillons d'entraînement), le CNN 2D converge plus vite et préserve mieux la répartition en bandes de fréquences (`AdaptiveAvgPool2d((4, 2))`). Le CRNN (BiGRU 2 couches) possède davantage de paramètres récurrents et nécessite plus d'époques ou un jeu de données plus grand pour exprimer son avantage séquentiel.
+
+### Analyse des courbes d'apprentissage 
+- **CNN 2D (`results/model2_cnn/training_curves_cnn.png`, ~70 époques) :** Convergence régulière (loss de `~2.58` à `~1.00`, accuracy jusqu'à **~75–78 %** en train et validation). Aucun surapprentissage notable ; les pics ponctuels en validation (ex. époque 30) disparaissent après réduction du learning rate par `ReduceLROnPlateau` (~époque 40).
+- **CRNN (`results/model3_crnn/training_curves_crnn.png`, ~100 époques) :** Convergence plus lente avec un plateau plus bas (loss à `~1.55–1.60`, accuracy plafonnant autour de **~53–58 %** à partir de l'époque 60). Pas de surapprentissage mais un léger sous-apprentissage relatif par rapport au CNN 2D, lié au nombre plus élevé de paramètres récurrents sur un petit dataset (`401` fichiers) et à l'agrégation fréquentielle avant le `BiGRU`.
+
+---
