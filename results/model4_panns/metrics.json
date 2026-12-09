@@ -1,0 +1,103 @@
+{
+  "audit": {
+    "total_files": 650,
+    "exact_duplicates_removed": 59,
+    "unique_files": 591,
+    "num_classes": 13,
+    "classes": [
+      "Bear",
+      "Cat",
+      "Chicken",
+      "Cow",
+      "Dog",
+      "Dolphin",
+      "Donkey",
+      "Elephant",
+      "Frog",
+      "Horse",
+      "Lion",
+      "Monkey",
+      "Sheep"
+    ]
+  },
+  "split_sizes": {
+    "train": 401,
+    "train_embeddings": 1203,
+    "val": 71,
+    "test_unique": 119
+  },
+  "hyperparameters": {
+    "backbone": "PANNs CNN14 (AudioSet, mAP=0.431)",
+    "mode": "frozen",
+    "sample_rate": 32000,
+    "duration_sec": 5.0,
+    "window_size": 1024,
+    "hop_size": 320,
+    "mel_bins": 64,
+    "f_min": 50.0,
+    "f_max": 14000.0,
+    "embedding_dim": 2048,
+    "n_augmentations": 2,
+    "epochs": 40,
+    "batch_size": 32,
+    "lr": 0.001
+  },
+  "best_val_accuracy": 0.8873,
+  "test_loss": 0.8244,
+  "test_accuracy": 0.8067,
+  "test_f1_macro": 0.8087,
+  "test_f1_weighted": 0.811,
+  "train_time_sec": 278.42,
+  "top_confusions": [
+    {
+      "true": "Lion",
+      "predicted": "Elephant",
+      "count": 2
+    },
+    {
+      "true": "Bear",
+      "predicted": "Elephant",
+      "count": 1
+    },
+    {
+      "true": "Bear",
+      "predicted": "Horse",
+      "count": 1
+    },
+    {
+      "true": "Bear",
+      "predicted": "Lion",
+      "count": 1
+    },
+    {
+      "true": "Cat",
+      "predicted": "Frog",
+      "count": 1
+    },
+    {
+      "true": "Chicken",
+      "predicted": "Dog",
+      "count": 1
+    },
+    {
+      "true": "Chicken",
+      "predicted": "Frog",
+      "count": 1
+    },
+    {
+      "true": "Dog",
+      "predicted": "Elephant",
+      "count": 1
+    },
+    {
+      "true": "Dog",
+      "predicted": "Frog",
+      "count": 1
+    },
+    {
+      "true": "Dog",
+      "predicted": "Monkey",
+      "count": 1
+    }
+  ]
+}
