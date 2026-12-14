@@ -684,7 +684,7 @@ def plot_cost_vs_performance(df: pd.DataFrame, out_path: Path) -> None:
 
 
 def build_markdown_report(df: pd.DataFrame, hw_info: dict[str, Any], n_samples: int) -> str:
-    """Construit un tableau Markdown prêt à intégrer dans le README ou le rapport."""
+    """Construit un rapport Markdown prêt à intégrer dans le README ou le rapport."""
     lines = [
         "# Comparaison des Performances et Coûts de Calcul",
         "",
@@ -693,14 +693,15 @@ def build_markdown_report(df: pd.DataFrame, hw_info: dict[str, Any], n_samples: 
         "",
         "## Tableau synthétique",
         "",
-        "| Modèle | Accuracy | F1-macro | Entraînement | Inférence / audio | Débit | Poids disque | Complexité | FLOPs / audio |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :---: |",
+        "| Modèle | Accuracy | F1-macro | Entraînement | Inférence / audio | Débit | Poids disque | Δ RAM | Complexité | FLOPs / audio |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :---: |",
     ]
 
     for _, r in df.iterrows():
         inf_str = f"{r['inference_total_ms']:.1f} ms" if pd.notna(r["inference_total_ms"]) else "—"
         thr_str = f"{r['throughput_per_sec']:.1f} /s" if pd.notna(r["throughput_per_sec"]) else "—"
         size_str = f"{r['model_size_mb']:.2f} Mo" if pd.notna(r["model_size_mb"]) else "—"
+        ram_str = f"+{r['ram_delta_mb']:.1f} Mo" if pd.notna(r["ram_delta_mb"]) else "—"
         flops_str = (
             f"{r['mflops'] / 1000:.2f} GFLOPs"
             if pd.notna(r["mflops"]) and r["mflops"] >= 1000
@@ -708,7 +709,7 @@ def build_markdown_report(df: pd.DataFrame, hw_info: dict[str, Any], n_samples: 
         )
         lines.append(
             f"| **{r['model']}** | {r['test_accuracy']:.2%} | {r['test_f1_macro']:.2%} | "
-            f"{r['train_time_sec']:.1f} s | {inf_str} | {thr_str} | {size_str} | "
+            f"{r['train_time_sec']:.1f} s | {inf_str} | {thr_str} | {size_str} | {ram_str} | "
             f"{r['complexity_label']} | {flops_str} |"
         )
 
