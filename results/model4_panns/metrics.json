@@ -43,25 +43,20 @@
     "lr": 0.001
   },
   "best_val_accuracy": 0.8873,
-  "test_loss": 0.8244,
-  "test_accuracy": 0.8067,
-  "test_f1_macro": 0.8087,
-  "test_f1_weighted": 0.811,
-  "train_time_sec": 278.42,
+  "test_loss": 0.8202,
+  "test_accuracy": 0.8319,
+  "test_f1_macro": 0.8352,
+  "test_f1_weighted": 0.8354,
+  "train_time_sec": 102.36,
   "top_confusions": [
     {
-      "true": "Lion",
-      "predicted": "Elephant",
-      "count": 2
-    },
-    {
       "true": "Bear",
-      "predicted": "Elephant",
+      "predicted": "Dog",
       "count": 1
     },
     {
       "true": "Bear",
-      "predicted": "Horse",
+      "predicted": "Elephant",
       "count": 1
     },
     {
@@ -97,6 +92,11 @@
     {
       "true": "Dog",
       "predicted": "Monkey",
+      "count": 1
+    },
+    {
+      "true": "Dolphin",
+      "predicted": "Dog",
       "count": 1
     }
   ]

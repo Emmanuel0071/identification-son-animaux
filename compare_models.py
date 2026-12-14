@@ -167,6 +167,29 @@ def benchmark_model1_rf_svm(test_paths: list[Path]) -> list[dict[str, Any]]:
     ]
 
     for display_name, exp, model_file, kind in specs:
+        if not model_file.exists():
+            print(f"  [Attention] Fichier absent : {model_file.name} -> métriques chargées sans benchmark d'inférence.")
+            rows.append(
+                {
+                    "model": display_name,
+                    "family": "ML Classique (MFCC)",
+                    "test_accuracy": exp["test_accuracy"],
+                    "test_f1_macro": exp["test_f1_macro"],
+                    "test_f1_weighted": exp["test_f1_weighted"],
+                    "train_time_sec": exp["train_time_sec"],
+                    "preprocess_ms": None,
+                    "infer_ms": None,
+                    "total_infer_ms": None,
+                    "throughput_audios_per_sec": None,
+                    "disk_size_mb": None,
+                    "params_count": None,
+                    "flops_mflops": None,
+                    "ram_delta_mb": None,
+                    "complexity_note": "Modèle .joblib non présent",
+                }
+            )
+            continue
+
         gc.collect()
         ram_before = get_rss_mb()
         bundle = joblib.load(model_file)
@@ -318,23 +341,84 @@ def benchmark_model2_cnn(test_paths: list[Path]) -> dict[str, Any] | None:
     }
 
 
-def benchmark_model3_crnn() -> dict[str, Any] | None:
-    """Récupère les performances du CRNN (Modèle 3) dès que results/model3_crnn/metrics.json existe."""
+def benchmark_model3_crnn(test_paths: list[Path]) -> dict[str, Any] | None:
+    """Récupère les performances et mesure les coûts de calcul du CRNN (Modèle 3)."""
     m3_dir = RESULTS_DIR / "model3_crnn"
     metrics_path = m3_dir / "metrics.json"
     if not metrics_path.exists():
         print("[Info] Modèle 3 (CRNN) non encore trouvé dans results/model3_crnn/ — ignoré pour l'instant.")
         return None
 
+    from models import model2_cnn as m2
+    from models import model3_crnn as m3
+
     data = json.loads(metrics_path.read_text(encoding="utf-8"))
-    ckpt_candidates = list(m3_dir.glob("*.pt")) + list(m3_dir.glob("*.pth"))
-    size_mb = (
-        round(ckpt_candidates[0].stat().st_size / (1024.0 * 1024.0), 3)
-        if ckpt_candidates
-        else data.get("model_size_mb")
-    )
-    num_params = data.get("num_params")
-    total_ms = data.get("inference_total_ms")
+    num_classes = int(data.get("audit", {}).get("num_classes", 13))
+
+    gc.collect()
+    ram_before = get_rss_mb()
+
+    model = m3.AnimalSoundCRNN(num_classes=num_classes)
+    ckpt_path = m3_dir / "best_crnn.pt"
+    if ckpt_path.exists():
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+        state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
+        model.load_state_dict(state_dict)
+        size_mb = ckpt_path.stat().st_size / (1024.0 * 1024.0)
+    else:
+        size_mb = estimate_state_dict_size_mb(model)
+    model.eval()
+
+    mel_fb = m2.build_mel_filterbank()
+    window = torch.hann_window(m2.N_FFT)
+    target_len = int(m2.SAMPLE_RATE * m2.DURATION)
+
+    def _preprocess(path: Path) -> torch.Tensor:
+        wav = m2.load_wav_mono(path, m2.SAMPLE_RATE)
+        wav = m2.trim_silence(wav)
+        peak = np.max(np.abs(wav))
+        if peak > 0:
+            wav = wav / peak
+        wav = m2.fix_length(wav, target_len, random_crop=False)
+        tensor_wav = torch.from_numpy(wav)
+        stft = torch.stft(
+            tensor_wav,
+            n_fft=m2.N_FFT,
+            hop_length=m2.HOP_LENGTH,
+            window=window,
+            return_complex=True,
+        )
+        power_spec = stft.abs().pow(2)
+        mel_spec = torch.matmul(mel_fb, power_spec)
+        log_mel = 10.0 * torch.log10(torch.clamp(mel_spec, min=1e-10))
+        log_mel = (log_mel - log_mel.mean()) / (log_mel.std() + 1e-6)
+        return log_mel.unsqueeze(0).unsqueeze(0)
+
+    sample_spec = _preprocess(test_paths[0])
+    with torch.no_grad():
+        _ = model(sample_spec)
+
+    mflops = count_pytorch_flops(model, sample_spec)
+    num_params = int(sum(p.numel() for p in model.parameters()))
+
+    t_pre_list, t_pred_list = [], []
+    with torch.no_grad():
+        for path in test_paths:
+            t0 = time.perf_counter()
+            spec = _preprocess(path)
+            t1 = time.perf_counter()
+            _ = model(spec)
+            t2 = time.perf_counter()
+            t_pre_list.append((t1 - t0) * 1000.0)
+            t_pred_list.append((t2 - t1) * 1000.0)
+
+    ram_after = get_rss_mb()
+    avg_pre_ms = float(np.mean(t_pre_list))
+    avg_pred_ms = float(np.mean(t_pred_list))
+    total_ms = avg_pre_ms + avg_pred_ms
+
+    del model
+    gc.collect()
 
     return {
         "model": "CRNN (CNN + GRU/LSTM)",
@@ -344,18 +428,17 @@ def benchmark_model3_crnn() -> dict[str, Any] | None:
         "test_f1_macro": float(data["test_f1_macro"]),
         "test_f1_weighted": float(data["test_f1_weighted"]),
         "train_time_sec": float(data["train_time_sec"]),
-        "preprocess_ms": data.get("preprocess_ms"),
-        "predict_ms": data.get("predict_ms"),
-        "inference_total_ms": total_ms,
-        "throughput_per_sec": round(1000.0 / total_ms, 2) if total_ms else None,
-        "model_size_mb": size_mb,
+        "preprocess_ms": round(avg_pre_ms, 2),
+        "predict_ms": round(avg_pred_ms, 2),
+        "inference_total_ms": round(total_ms, 2),
+        "throughput_per_sec": round(1000.0 / total_ms, 2),
+        "model_size_mb": round(size_mb, 3),
         "num_params": num_params,
         "trainable_params": num_params,
-        "complexity_label": f"{num_params:,} params".replace(",", " ") if num_params else "N/A",
-        "mflops": data.get("mflops"),
-        "ram_delta_mb": data.get("ram_delta_mb"),
+        "complexity_label": f"{num_params:,} params".replace(",", " "),
+        "mflops": round(mflops, 2),
+        "ram_delta_mb": round(max(0.0, ram_after - ram_before), 2),
     }
-
 
 def benchmark_model4_panns(test_paths: list[Path]) -> dict[str, Any] | None:
     """Récupère les performances et mesure les coûts de calcul de PANNs CNN14."""
@@ -541,7 +624,10 @@ def plot_cost_vs_performance(df: pd.DataFrame, out_path: Path) -> None:
     axes[0].set_ylabel("Test Accuracy (%) ↑ meilleur")
     axes[0].set_title("Compromis Performance / Vitesse d'inférence", fontsize=11.5, fontweight="bold")
     axes[0].grid(True, linestyle="--", alpha=0.4)
-    axes[0].set_ylim(65, 95)
+    min_acc = max(0.0, float(df["test_accuracy"].min()) * 100.0 - 5.0)
+    max_acc = min(100.0, float(df["test_accuracy"].max()) * 100.0 + 5.0)
+    axes[0].set_ylim(min_acc, max_acc)
+    axes[1].set_ylim(min_acc, max_acc)
 
     # Panneau 2 : Accuracy vs Temps d'entraînement (s)
     max_train = float(df["train_time_sec"].max())
@@ -574,7 +660,10 @@ def plot_cost_vs_performance(df: pd.DataFrame, out_path: Path) -> None:
     axes[1].set_ylabel("Test Accuracy (%) ↑ meilleur")
     axes[1].set_title("Compromis Performance / Temps d'entraînement", fontsize=11.5, fontweight="bold")
     axes[1].grid(True, linestyle="--", alpha=0.4)
-    axes[1].set_ylim(65, 95)
+    min_acc = max(0.0, float(df["test_accuracy"].min()) * 100.0 - 5.0)
+    max_acc = min(100.0, float(df["test_accuracy"].max()) * 100.0 + 5.0)
+    axes[0].set_ylim(min_acc, max_acc)
+    axes[1].set_ylim(min_acc, max_acc)
 
     # Légende commune par famille
     handles = [
@@ -679,8 +768,8 @@ def main() -> None:
     if r2:
         rows.append(r2)
 
-    print("[3/4] Vérification Modèle 3 (CRNN)...")
-    r3 = benchmark_model3_crnn()
+    print("[3/4] Benchmark Modèle 3 (CRNN)...")
+    r3 = benchmark_model3_crnn(test_paths)
     if r3:
         rows.append(r3)
 
