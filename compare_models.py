@@ -167,6 +167,29 @@ def benchmark_model1_rf_svm(test_paths: list[Path]) -> list[dict[str, Any]]:
     ]
 
     for display_name, exp, model_file, kind in specs:
+        if not model_file.exists():
+            print(f"  [Attention] Fichier absent : {model_file.name} -> métriques chargées sans benchmark d'inférence.")
+            rows.append(
+                {
+                    "model": display_name,
+                    "family": "ML Classique (MFCC)",
+                    "test_accuracy": exp["test_accuracy"],
+                    "test_f1_macro": exp["test_f1_macro"],
+                    "test_f1_weighted": exp["test_f1_weighted"],
+                    "train_time_sec": exp["train_time_sec"],
+                    "preprocess_ms": None,
+                    "infer_ms": None,
+                    "total_infer_ms": None,
+                    "throughput_audios_per_sec": None,
+                    "disk_size_mb": None,
+                    "params_count": None,
+                    "flops_mflops": None,
+                    "ram_delta_mb": None,
+                    "complexity_note": "Modèle .joblib non présent",
+                }
+            )
+            continue
+
         gc.collect()
         ram_before = get_rss_mb()
         bundle = joblib.load(model_file)
@@ -336,11 +359,12 @@ def benchmark_model3_crnn(test_paths: list[Path]) -> dict[str, Any] | None:
     gc.collect()
     ram_before = get_rss_mb()
 
-    model = m3.AnimalSoundCRNN(num_classes=num_classes, hidden_size=hidden_size)
+    model = m3.AnimalSoundCRNN(num_classes=num_classes)
     ckpt_path = m3_dir / "best_crnn.pt"
     if ckpt_path.exists():
         ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
-        model.load_state_dict(ckpt["model_state_dict"])
+        state_dict = ckpt["model_state_dict"] if isinstance(ckpt, dict) and "model_state_dict" in ckpt else ckpt
+        model.load_state_dict(state_dict)
         size_mb = ckpt_path.stat().st_size / (1024.0 * 1024.0)
     else:
         size_mb = estimate_state_dict_size_mb(model)
@@ -416,7 +440,6 @@ def benchmark_model3_crnn(test_paths: list[Path]) -> dict[str, Any] | None:
         "mflops": round(mflops, 2),
         "ram_delta_mb": round(max(0.0, ram_after - ram_before), 2),
     }
-
 
 def benchmark_model4_panns(test_paths: list[Path]) -> dict[str, Any] | None:
     """Récupère les performances et mesure les coûts de calcul de PANNs CNN14."""
@@ -602,9 +625,10 @@ def plot_cost_vs_performance(df: pd.DataFrame, out_path: Path) -> None:
     axes[0].set_ylabel("Test Accuracy (%) ↑ meilleur")
     axes[0].set_title("Compromis Performance / Vitesse d'inférence", fontsize=11.5, fontweight="bold")
     axes[0].grid(True, linestyle="--", alpha=0.4)
-    y_min = max(0.0, float(df["test_accuracy"].min()) * 100.0 - 8.0)
-    y_max = min(100.0, float(df["test_accuracy"].max()) * 100.0 + 9.0)
-    axes[0].set_ylim(y_min, y_max)
+    min_acc = max(0.0, float(df["test_accuracy"].min()) * 100.0 - 5.0)
+    max_acc = min(100.0, float(df["test_accuracy"].max()) * 100.0 + 5.0)
+    axes[0].set_ylim(min_acc, max_acc)
+    axes[1].set_ylim(min_acc, max_acc)
 
     # Panneau 2 : Accuracy vs Temps d'entraînement (s)
     max_train = float(df["train_time_sec"].max())
@@ -637,7 +661,10 @@ def plot_cost_vs_performance(df: pd.DataFrame, out_path: Path) -> None:
     axes[1].set_ylabel("Test Accuracy (%) ↑ meilleur")
     axes[1].set_title("Compromis Performance / Temps d'entraînement", fontsize=11.5, fontweight="bold")
     axes[1].grid(True, linestyle="--", alpha=0.4)
-    axes[1].set_ylim(y_min, y_max)
+    min_acc = max(0.0, float(df["test_accuracy"].min()) * 100.0 - 5.0)
+    max_acc = min(100.0, float(df["test_accuracy"].max()) * 100.0 + 5.0)
+    axes[0].set_ylim(min_acc, max_acc)
+    axes[1].set_ylim(min_acc, max_acc)
 
     # Légende commune par famille
     handles = [

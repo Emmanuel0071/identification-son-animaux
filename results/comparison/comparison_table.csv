@@ -1,6 +1,6 @@
 model,variant,family,test_accuracy,test_f1_macro,test_f1_weighted,train_time_sec,preprocess_ms,predict_ms,inference_total_ms,throughput_per_sec,model_size_mb,num_params,trainable_params,complexity_label,mflops,ram_delta_mb
-SVM RBF (MFCC),SVM RBF (brut),ML Classique,0.8403,0.8405,0.8401,8.49,40.75,0.56,41.31,24.21,0.991,,,445 vecteurs support,,2.15
-PANNs CNN14 (Transfer),PANNs CNN14 (frozen),Transfer Learning,0.8067,0.8087,0.811,278.42,15.64,249.29,264.92,3.77,314.292,80205773.0,531981.0,80.2M params (532k entraînés),19906.94,419.6
-Random Forest (MFCC),Random Forest (brut),ML Classique,0.7731,0.7731,0.775,96.41,40.75,65.94,106.69,9.37,15.305,,,400 arbres (94 354 nœuds),,34.25
-CNN 2D Maison (Mel),CNN 2D (35 ep.),Deep Learning,0.563,0.5645,0.5687,386.25,18.16,5.96,24.12,41.46,0.89,230269.0,230269.0,230 269 params,172.35,39.18
-CRNN (CNN + BiGRU),CRNN (35 ep.),Deep Learning,0.5378,0.5401,0.5445,422.18,14.74,14.56,29.3,34.13,2.531,659325.0,659325.0,659 325 params,275.04,13.3
+SVM RBF (MFCC),SVM RBF (brut),ML Classique,0.8403,0.8405,0.8401,2.28,28.15,0.34,28.49,35.1,0.991,,,445 vecteurs support,,2.34
+PANNs CNN14 (Transfer),PANNs CNN14 (frozen),Transfer Learning,0.8319,0.8352,0.8354,102.36,7.27,96.07,103.34,9.68,314.293,80205773.0,531981.0,80.2M params (532k entraînés),19906.94,484.27
+Random Forest (MFCC),Random Forest (brut),ML Classique,0.7731,0.7723,0.7778,19.74,28.15,63.59,91.73,10.9,10.837,,,400 arbres (66 464 nœuds),,26.06
+CNN 2D Maison (Mel),CNN 2D (70 ep.),Deep Learning,0.7311,0.7334,0.7348,250.06,7.86,2.47,10.33,96.81,0.89,230269.0,230269.0,230 269 params,172.35,23.48
+CRNN (CNN + GRU/LSTM),CRNN (100 ep.),Deep Learning,0.5714,0.5572,0.5603,617.94,8.24,10.04,18.27,54.72,2.531,659325.0,659325.0,659 325 params,275.04,13.3
